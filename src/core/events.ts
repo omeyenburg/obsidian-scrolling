@@ -49,7 +49,6 @@ export class Events {
     public isOpeningWithLink = false;
 
     private skipViewUpdate = false;
-    private shouldSkipNextViewUpdate = false;
 
     private cursorUpdateHandlers: Set<
         (editor: Editor, docChanged: boolean, vimModeChanged: boolean) => void
@@ -139,13 +138,6 @@ export class Events {
         this.plugin.registerEditorExtension(
             EditorView.updateListener.of(this.viewUpdateHandler.bind(this)),
         );
-    }
-
-    /**
-     * Skip next view update.
-     */
-    public skipNextViewUpdate() {
-        this.shouldSkipNextViewUpdate = true;
     }
 
     /**
@@ -319,11 +311,6 @@ export class Events {
      */
     private viewUpdateHandler(update: ViewUpdate): void {
         if (this.isOpeningWithLink) {
-            return;
-        }
-
-        if (this.shouldSkipNextViewUpdate) {
-            this.shouldSkipNextViewUpdate = false;
             return;
         }
 

@@ -278,15 +278,41 @@ export class CodeBlockFeature implements Feature {
             ),
         );
 
-        if (cursorEl) {
-            cursorEl.setCssStyles({ display: "block" });
-        }
-
         this.updateHorizontalScroll();
 
         if (this.cachedCursor !== null) {
-            this.plugin.events.skipNextViewUpdate();
-            editor.cm.dispatch({ selection: editor.cm.state.selection });
+            const capturedCursor = this.cachedCursor;
+            editor.cm.requestMeasure({
+                key: "scrolling-vim-cursor",
+                read: (view) => {
+                    const pos = view.state.selection.main.head;
+                    const coords = view.coordsAtPos(pos, 1);
+                    if (!coords) return null;
+                    const scrollRect = view.scrollDOM.getBoundingClientRect();
+                    const baseLeft = scrollRect.left - view.scrollDOM.scrollLeft;
+                    const baseTop = scrollRect.top - view.scrollDOM.scrollTop;
+                    return {
+                        left: coords.left - baseLeft,
+                        top: coords.top - baseTop,
+                        height: coords.bottom - coords.top,
+                    };
+                },
+                write: (result) => {
+                    if (!result) return;
+                    if (!capturedCursor.isConnected) {
+                        const layer = capturedCursor.closest(".cm-vimCursorLayer") ??
+                            editor.cm.scrollDOM.querySelector(".cm-vimCursorLayer");
+                        if (!layer) return;
+                        layer.appendChild(capturedCursor);
+                    }
+                    capturedCursor.setCssStyles({
+                        display: "block",
+                        left: result.left + "px",
+                        top: result.top + "px",
+                        height: result.height + "px",
+                    });
+                },
+            });
         }
     }
 
