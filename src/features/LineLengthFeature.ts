@@ -158,6 +158,6 @@ export class LineLengthFeature implements Feature {
     }
 
     private getObsidianReadableLineLength(): boolean {
-        return this.plugin.app.vault.getConfig("readableLineLength") as boolean;
+        return this.plugin.app.vault.getConfig("readableLineLength");
     }
 }

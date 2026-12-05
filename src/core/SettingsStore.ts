@@ -61,7 +61,7 @@ export class SettingsStore {
                 // `set` is the typed entry point and checks the value against the key
                 // before it gets here; this is the same erasure `buildDefaults` notes.
                 this.handlers.set(key, (value) =>
-                    onChange(value as Parameters<typeof onChange>[0]),
+                    onChange(value),
                 );
             }
         }

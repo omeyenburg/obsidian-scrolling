@@ -305,12 +305,10 @@ export class CodeBlockFeature implements Feature {
                         if (!layer) return;
                         layer.appendChild(capturedCursor);
                     }
-                    capturedCursor.setCssStyles({
-                        display: "block",
-                        left: result.left + "px",
-                        top: result.top + "px",
-                        height: result.height + "px",
-                    });
+                    capturedCursor.addClass("scrolling-vim-cursor-active");
+                    capturedCursor.style.left = result.left + "px";
+                    capturedCursor.style.top = result.top + "px";
+                    capturedCursor.style.height = result.height + "px";
                 },
             });
         }

@@ -100,6 +100,11 @@ body.scrolling-horizontal-filetree .tree-item-self.nav-folder-title {
     flex-shrink: 0;
 }
 
+/* --- Vim cursor (horizontal code block scrolling) --- */
+.scrolling-vim-cursor-active {
+    display: block;
+}
+
 /* --- Scroll buttons --- */
 .scrolling-overlay-button-container {
     position: absolute;
