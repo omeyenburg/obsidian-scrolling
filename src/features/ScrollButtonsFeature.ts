@@ -1,6 +1,14 @@
 import { MarkdownView, WorkspaceLeaf, setIcon } from "obsidian";
 import type { Feature, FeatureSettingsDefinition, ScrollingPlugin } from "@core/Feature";
 
+const DEFAULT_BUTTON_CSS = `.scrolling-overlay-button-container {
+    top: calc(var(--header-height) + var(--size-4-3));
+}
+
+.scrolling-overlay-button {
+    opacity: 0.8;
+}`;
+
 export class ScrollButtonsFeature implements Feature {
     public readonly settings = {
         heading: "Scroll buttons",
@@ -12,6 +20,21 @@ export class ScrollButtonsFeature implements Feature {
                     type: "toggle",
                     key: "scrollButtonsEnabled",
                     defaultValue: false,
+                },
+                onChange: (): void => {
+                    this.setup();
+                },
+            },
+            {
+                name: "Use custom button CSS",
+                desc: "Override button styles with custom CSS.",
+                control: {
+                    type: "toggle",
+                    key: "scrollButtonsCustomCssEnabled",
+                    defaultValue: false,
+                    disabled: (): boolean => {
+                        return this.plugin.settings.scrollButtonsEnabled === false;
+                    },
                 },
                 onChange: (): void => {
                     this.setup();
@@ -30,7 +53,49 @@ export class ScrollButtonsFeature implements Feature {
                     },
                     disabled: (): boolean => {
                         return this.plugin.settings.scrollButtonsEnabled === false;
-                    }
+                    },
+                },
+                visible: (): boolean => {
+                    return !this.plugin.settings.scrollButtonsCustomCssEnabled;
+                },
+                onChange: (): void => {
+                    this.setup();
+                },
+            },
+            {
+                name: "Button opacity",
+                control: {
+                    type: "slider",
+                    key: "scrollButtonsOpacity",
+                    defaultValue: 80,
+                    min: 0,
+                    max: 100,
+                    step: 5,
+                    displayFormat: (value: number): string => `${value}%`,
+                    disabled: (): boolean => {
+                        return this.plugin.settings.scrollButtonsEnabled === false;
+                    },
+                },
+                visible: (): boolean => {
+                    return !this.plugin.settings.scrollButtonsCustomCssEnabled;
+                },
+                onChange: (): void => {
+                    this.setup();
+                },
+            },
+            {
+                name: "Button CSS",
+                desc: "Selectors:\n.scrolling-overlay-button-container,\n.scrolling-overlay-button",
+                control: {
+                    type: "textarea",
+                    key: "scrollButtonsCss",
+                    defaultValue: DEFAULT_BUTTON_CSS,
+                    disabled: (): boolean => {
+                        return this.plugin.settings.scrollButtonsEnabled === false;
+                    },
+                },
+                visible: (): boolean => {
+                    return this.plugin.settings.scrollButtonsCustomCssEnabled;
                 },
                 onChange: (): void => {
                     this.setup();
@@ -42,6 +107,7 @@ export class ScrollButtonsFeature implements Feature {
     private plugin!: ScrollingPlugin;
     private leaves: Set<WorkspaceLeaf> = new Set();
     private buttonContainers: Set<HTMLElement> = new Set();
+    private styleSheet: CSSStyleSheet | null = null;
 
     public onload(plugin: ScrollingPlugin): void {
         this.plugin = plugin;
@@ -55,20 +121,47 @@ export class ScrollButtonsFeature implements Feature {
 
     public setup(): void {
         this.clearButtons();
+        this.removeStyleEl();
 
         if (!this.plugin.settings.scrollButtonsEnabled) {
+            this.plugin.disableStyleClass("scrolling-overlay-buttons-top");
+            this.plugin.removeStyleProperty("--scrolling-button-opacity");
             return;
         }
 
-        if (this.plugin.settings.scrollButtonsPosition === "top") {
-            this.plugin.enableStyleClass("scrolling-overlay-buttons-top");
-        } else {
+        if (this.plugin.settings.scrollButtonsCustomCssEnabled) {
             this.plugin.disableStyleClass("scrolling-overlay-buttons-top");
+            this.plugin.removeStyleProperty("--scrolling-button-opacity");
+            const css = this.plugin.settings.scrollButtonsCss;
+            if (css) {
+                this.styleSheet = new CSSStyleSheet();
+                this.styleSheet.replaceSync(css);
+                const doc = this.plugin.getMainDoc();
+                doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, this.styleSheet];
+            }
+        } else {
+            if (this.plugin.settings.scrollButtonsPosition === "top") {
+                this.plugin.enableStyleClass("scrolling-overlay-buttons-top");
+            } else {
+                this.plugin.disableStyleClass("scrolling-overlay-buttons-top");
+            }
+            this.plugin.setStyleProperty(
+                "--scrolling-button-opacity",
+                String(this.plugin.settings.scrollButtonsOpacity / 100),
+            );
         }
 
         this.plugin.app.workspace.iterateRootLeaves((leaf) => {
             this.initLeaf(leaf);
         });
+    }
+
+    private removeStyleEl(): void {
+        if (this.styleSheet) {
+            const doc = this.plugin.getMainDoc();
+            doc.adoptedStyleSheets = doc.adoptedStyleSheets.filter(s => s !== this.styleSheet);
+            this.styleSheet = null;
+        }
     }
 
     private leafChangeHandler(view: MarkdownView): void {
@@ -157,6 +250,8 @@ export class ScrollButtonsFeature implements Feature {
 
     private cleanup(): void {
         this.clearButtons();
+        this.removeStyleEl();
         this.plugin.disableStyleClass("scrolling-overlay-buttons-top");
+        this.plugin.removeStyleProperty("--scrolling-button-opacity");
     }
 }

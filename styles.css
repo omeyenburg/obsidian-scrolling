@@ -119,10 +119,10 @@ body.scrolling-horizontal-filetree .tree-item-self.nav-folder-title {
 .scrolling-overlay-button {
     width: 40px;
     height: 40px;
+    opacity: var(--scrolling-button-opacity, 1);
 }
 
 /* optional setting `scrolling-overlay-buttons-top` */
-body.scrolling-overlay-buttons-top .scrolling-overlay-button-container,
 body.scrolling-overlay-buttons-top .scrolling-overlay-button-container {
     top: calc(var(--header-height) + var(--size-4-3));
     bottom: unset;
@@ -156,4 +156,9 @@ body.is-tablet.scrolling-overlay-buttons-top .scrolling-overlay-button-container
    Scoped to the groups this plugin renders to avoid affecting other plugins. */
 .scrolling-setting-group .setting-item-description {
     white-space: pre-line;
+}
+
+.scrolling-setting-group textarea {
+    min-width: max(100%, 150px);
+    min-height: 150px;
 }
