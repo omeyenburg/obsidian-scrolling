@@ -5,6 +5,10 @@ const DEFAULT_BUTTON_CSS = `.scrolling-overlay-button-container {
     top: calc(var(--header-height) + var(--size-4-3));
 }
 
+body.is-mobile .scrolling-overlay-button-container {
+    top: calc(var(--view-header-height) + var(--view-header-top-offset) + var(--size-4-3));
+}
+
 .scrolling-overlay-button {
     opacity: 0.8;
 }`;
@@ -124,12 +128,13 @@ export class ScrollButtonsFeature implements Feature {
         this.removeStyleEl();
 
         if (!this.plugin.settings.scrollButtonsEnabled) {
-            this.plugin.disableStyleClass("scrolling-overlay-buttons-top");
+            this.plugin.disableStyleClass(["scrolling-overlay-buttons-top", "scrolling-overlay-custom-css"]);
             this.plugin.removeStyleProperty("--scrolling-button-opacity");
             return;
         }
 
         if (this.plugin.settings.scrollButtonsCustomCssEnabled) {
+            this.plugin.enableStyleClass("scrolling-overlay-custom-css");
             this.plugin.disableStyleClass("scrolling-overlay-buttons-top");
             this.plugin.removeStyleProperty("--scrolling-button-opacity");
             const css = this.plugin.settings.scrollButtonsCss;
@@ -140,6 +145,7 @@ export class ScrollButtonsFeature implements Feature {
                 doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, this.styleSheet];
             }
         } else {
+            this.plugin.disableStyleClass("scrolling-overlay-custom-css");
             if (this.plugin.settings.scrollButtonsPosition === "top") {
                 this.plugin.enableStyleClass("scrolling-overlay-buttons-top");
             } else {
@@ -251,7 +257,7 @@ export class ScrollButtonsFeature implements Feature {
     private cleanup(): void {
         this.clearButtons();
         this.removeStyleEl();
-        this.plugin.disableStyleClass("scrolling-overlay-buttons-top");
+        this.plugin.disableStyleClass(["scrolling-overlay-buttons-top", "scrolling-overlay-custom-css"]);
         this.plugin.removeStyleProperty("--scrolling-button-opacity");
     }
 }

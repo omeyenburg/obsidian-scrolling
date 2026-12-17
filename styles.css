@@ -108,7 +108,6 @@ body.scrolling-horizontal-filetree .tree-item-self.nav-folder-title {
 /* --- Scroll buttons --- */
 .scrolling-overlay-button-container {
     position: absolute;
-    bottom: 40px;
     right: var(--size-4-3);
     z-index: 9999;
     gap: 10px;
@@ -124,16 +123,22 @@ body.scrolling-horizontal-filetree .tree-item-self.nav-folder-title {
 .scrolling-overlay-button {
     width: 40px;
     height: 40px;
+}
+
+body:not(.scrolling-overlay-custom-css) .scrolling-overlay-button {
     opacity: var(--scrolling-button-opacity, 1);
 }
 
-/* optional setting `scrolling-overlay-buttons-top` */
-body.scrolling-overlay-buttons-top .scrolling-overlay-button-container {
-    top: calc(var(--header-height) + var(--size-4-3));
-    bottom: unset;
+/* desktop */
+body:not(.scrolling-overlay-custom-css):not(.scrolling-overlay-buttons-top):not(.is-mobile):not(.is-tablet) .scrolling-overlay-button-container {
+    bottom: 40px;
 }
 
-/* mobile version */
+body:not(.scrolling-overlay-custom-css):not(.is-mobile):not(.is-tablet).scrolling-overlay-buttons-top .scrolling-overlay-button-container {
+    top: calc(var(--header-height) + var(--size-4-3));
+}
+
+/* mobile */
 body.is-mobile .scrolling-overlay-button,
 body.is-tablet .scrolling-overlay-button {
     width: var(--view-header-height);
@@ -146,14 +151,26 @@ body.is-tablet .scrolling-overlay-button-container {
     border-radius: var(--button-radius);
     overflow: hidden;
     gap: 0;
+}
+
+body:not(.scrolling-overlay-custom-css).is-mobile:not(.scrolling-overlay-buttons-top) .scrolling-overlay-button-container,
+body:not(.scrolling-overlay-custom-css).is-tablet:not(.scrolling-overlay-buttons-top) .scrolling-overlay-button-container {
     bottom: calc(var(--navbar-bottom-offset) - var(--keyboard-height) - 2px + var(--navbar-height) + var(--size-4-3));
 }
 
-/* mobile version: optional setting `scrolling-overlay-buttons-top` */
-body.is-mobile.scrolling-overlay-buttons-top .scrolling-overlay-button-container,
-body.is-tablet.scrolling-overlay-buttons-top .scrolling-overlay-button-container {
+body:not(.scrolling-overlay-custom-css).is-mobile.scrolling-overlay-buttons-top .scrolling-overlay-button-container,
+body:not(.scrolling-overlay-custom-css).is-tablet.scrolling-overlay-buttons-top .scrolling-overlay-button-container {
     top: calc(var(--view-header-height) + var(--view-header-top-offset) + var(--size-4-3));
-    bottom: unset;
+}
+
+/* phone: follow the view header when Obsidian hides it on scroll (same transition as `.is-phone .view-header`) */
+body:not(.scrolling-overlay-custom-css).is-phone.scrolling-overlay-buttons-top .scrolling-overlay-button-container {
+    transition: transform .3s ease-out;
+}
+
+body:not(.scrolling-overlay-custom-css).is-phone.is-hidden-nav.scrolling-overlay-buttons-top .scrolling-overlay-button-container {
+    transition-timing-function: ease-in;
+    transform: translateY(calc((var(--view-header-height) + var(--size-4-3)) * -1));
 }
 
 /* Setting descriptions that use `\n` for a hard line break.
