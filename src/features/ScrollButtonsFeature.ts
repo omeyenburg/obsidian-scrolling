@@ -13,6 +13,11 @@ body.is-mobile .scrolling-overlay-button-container {
     opacity: 0.8;
 }`;
 
+/** Duration of the eased ending in ms. */
+const SMOOTH_SCROLL_DURATION = 300;
+/** Length of the eased ending as a fraction of the viewport height. */
+const SMOOTH_SCROLL_DISTANCE = 0.5;
+
 export class ScrollButtonsFeature implements Feature {
     public readonly settings = {
         heading: "Scroll buttons",
@@ -27,6 +32,18 @@ export class ScrollButtonsFeature implements Feature {
                 },
                 onChange: (): void => {
                     this.setup();
+                },
+            },
+            {
+                name: "Smooth scrolling",
+                desc: "Animate scroll instead of jumping there.",
+                control: {
+                    type: "toggle",
+                    key: "scrollButtonsSmooth",
+                    defaultValue: false,
+                    disabled: (): boolean => {
+                        return this.plugin.settings.scrollButtonsEnabled === false;
+                    },
                 },
             },
             {
@@ -112,6 +129,8 @@ export class ScrollButtonsFeature implements Feature {
     private leaves: Set<WorkspaceLeaf> = new Set();
     private buttonContainers: Set<HTMLElement> = new Set();
     private styleSheet: CSSStyleSheet | null = null;
+    private smoothScrollFrame: number | null = null;
+    private smoothScrollAbort: (() => void) | null = null;
 
     public onload(plugin: ScrollingPlugin): void {
         this.plugin = plugin;
@@ -222,6 +241,25 @@ export class ScrollButtonsFeature implements Feature {
     }
 
     private scrollTo(view: MarkdownView, pos: number): void {
+        this.cancelSmoothScroll();
+
+        const scroller = this.getScroller(view);
+        const startTop = scroller?.scrollTop ?? 0;
+
+        this.jumpTo(view, pos);
+
+        if (!this.plugin.settings.scrollButtonsSmooth || !scroller) {
+            return;
+        }
+
+        // Runs after the jump's own correction frame, so the lazily rendered
+        // views have settled and `scrollTop` holds the real target.
+        window.requestAnimationFrame(() => {
+            this.animateEnding(scroller, startTop);
+        });
+    }
+
+    private jumpTo(view: MarkdownView, pos: number): void {
         if (view.getMode() === "source") {
             view.currentMode.applyScroll(pos);
         } else {
@@ -233,6 +271,59 @@ export class ScrollButtonsFeature implements Feature {
                 });
             }
         }
+    }
+
+    private getScroller(view: MarkdownView): Element | null {
+        const selector = view.getMode() === "source" ? ".cm-scroller" : ".markdown-preview-view";
+        return view.contentEl.querySelector(selector);
+    }
+
+    /**
+     * Steps back from the target by at most `SMOOTH_SCROLL_DISTANCE` of the
+     * viewport (towards where the scroll started), then eases out into the target.
+     * Only the ending is animated, so long notes do not take long to traverse.
+     */
+    private animateEnding(scroller: Element, startTop: number): void {
+        const target = scroller.scrollTop;
+        const traveled = target - startTop;
+        const distance = Math.min(Math.abs(traveled), scroller.clientHeight * SMOOTH_SCROLL_DISTANCE);
+        if (distance < 1) {
+            return;
+        }
+
+        const from = target - Math.sign(traveled) * distance;
+        scroller.scrollTop = from;
+
+        const abort = (): void => this.cancelSmoothScroll();
+        scroller.addEventListener("wheel", abort, { once: true, passive: true });
+        scroller.addEventListener("touchstart", abort, { once: true, passive: true });
+        this.smoothScrollAbort = (): void => {
+            scroller.removeEventListener("wheel", abort);
+            scroller.removeEventListener("touchstart", abort);
+        };
+
+        const startTime = performance.now();
+        const step = (now: number): void => {
+            const t = Math.min(1, (now - startTime) / SMOOTH_SCROLL_DURATION);
+            const eased = 1 - Math.pow(1 - t, 3);
+            scroller.scrollTop = from + (target - from) * eased;
+
+            if (t < 1) {
+                this.smoothScrollFrame = window.requestAnimationFrame(step);
+            } else {
+                this.cancelSmoothScroll();
+            }
+        };
+        this.smoothScrollFrame = window.requestAnimationFrame(step);
+    }
+
+    private cancelSmoothScroll(): void {
+        if (this.smoothScrollFrame !== null) {
+            window.cancelAnimationFrame(this.smoothScrollFrame);
+            this.smoothScrollFrame = null;
+        }
+        this.smoothScrollAbort?.();
+        this.smoothScrollAbort = null;
     }
 
     private clearButtons(): void {
@@ -255,6 +346,7 @@ export class ScrollButtonsFeature implements Feature {
     }
 
     private cleanup(): void {
+        this.cancelSmoothScroll();
         this.clearButtons();
         this.removeStyleEl();
         this.plugin.disableStyleClass(["scrolling-overlay-buttons-top", "scrolling-overlay-custom-css"]);
